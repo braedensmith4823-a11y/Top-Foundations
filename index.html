@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Top Non-Profit Healthcare Foundations Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral Gray -->
+    <!-- Application Structure Plan: The application uses a dashboard-style layout to present a multi-faceted view of the source report. The structure is designed for intuitive exploration, starting with a high-level overview and allowing users to drill down into specifics. It begins with an interactive list of foundations paired with a dynamic detail view. This allows for direct comparison and focused learning. Below, a comprehensive, toggleable bar chart provides a macro-level comparison of all entities across key metrics. Finally, qualitative insights are presented in digestible cards. This top-down structure (Overview -> Detail -> Comparison -> Insights) was chosen because it guides the user from "who" and "what" to "how they compare" and "why it matters," which is a more effective and engaging user flow than the linear structure of the original report. -->
+    <!-- Visualization & Content Choices: Report Table -> Interactive List & Detail Pane: The static table is transformed into a dynamic list where clicking an item updates a dedicated detail panel. This uses JS to update HTML content, focusing user attention. Goal: Inform/Compare. Justification: More engaging and less overwhelming than a large table. | Financial Figures -> Interactive Bar Chart: Chart.js is used to create a bar chart comparing all foundations. JS-powered buttons toggle the displayed data between 'Revenue' and 'Assets'. Goal: Compare. Justification: Provides immediate visual comparison of financial scale, which is the core of the report. | Report Analysis -> Thematic Cards: The qualitative analysis is broken into themed cards using HTML/Tailwind. Goal: Organize/Inform. Justification: Improves readability and retention of key trends by chunking information. | NO SVG/Mermaid: All visuals are rendered using HTML/CSS or the Canvas-based Chart.js library. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            color: #343a40;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 500px;
+            }
+        }
+        .active-foundation {
+            background-color: #e9ecef !important;
+            border-left-color: #007bff !important;
+        }
+        .smooth-transition {
+            transition: all 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Top U.S. Non-Profit Healthcare Foundations</h1>
+            <p class="text-lg text-gray-600">An Interactive Financial Overview (2024-2025)</p>
+        </header>
+
+        <main>
+            <section id="dashboard" class="mb-12">
+                <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-gray-700">Foundation Explorer</h2>
+                     <p class="mt-2 text-gray-500 max-w-3xl mx-auto">This section provides a detailed look at the top 10 non-profit healthcare foundations. Select a foundation from the list on the left to see its financial summary, mission, and a direct comparison of its revenue and assets. This interactive view allows for a focused exploration of each organization's financial scale and purpose.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="md:col-span-1">
+                            <h3 class="font-semibold text-gray-700 mb-3 text-lg border-b pb-2">Ranked Foundations</h3>
+                            <ul id="foundation-list" class="space-y-2">
+                            </ul>
+                        </div>
+                        <div id="foundation-details" class="md:col-span-2 p-4 rounded-lg bg-gray-50 border">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="comparison" class="mb-12">
+                <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-gray-700">Comparative Financial Analysis</h2>
+                     <p class="mt-2 text-gray-500 max-w-3xl mx-auto">To understand the relative financial strength of these organizations, this chart provides a visual comparison across the entire top 10 list. Use the buttons to toggle the view between total annual revenue and total assets, revealing the vast differences in scale and financial structure among these healthcare leaders.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                    <div class="flex justify-center space-x-4 mb-6">
+                        <button id="show-revenue-btn" class="bg-blue-500 text-white px-6 py-2 rounded-full font-semibold shadow-md hover:bg-blue-600 smooth-transition">Show Revenue</button>
+                        <button id="show-assets-btn" class="bg-gray-200 text-gray-700 px-6 py-2 rounded-full font-semibold shadow-md hover:bg-gray-300 smooth-transition">Show Assets</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="insights">
+                 <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-gray-700">Key Industry Trends & Implications</h2>
+                     <p class="mt-2 text-gray-500 max-w-3xl mx-auto">The financial data reveals several critical trends shaping the non-profit healthcare sector. The following insights, derived from the report's analysis, explain the strategic implications behind the numbers, from the dominance of integrated care models to the economic pressures facing even the largest institutions.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 smooth-transition hover:shadow-xl hover:-translate-y-1">
+                        <h3 class="font-bold text-lg text-gray-800 mb-3">Dominance of Integrated Systems</h3>
+                        <p class="text-gray-600">The top of the list is dominated by large, integrated health systems. This highlights a major trend towards consolidation, where organizations combine health insurance and healthcare delivery. This model allows for huge economies of scale and a more comprehensive approach to managing patient health across a wide population.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 smooth-transition hover:shadow-xl hover:-translate-y-1">
+                        <h3 class="font-bold text-lg text-gray-800 mb-3">Varying Financial Performance</h3>
+                        <p class="text-gray-600">Even the wealthiest non-profits face economic challenges. Fluctuating investment returns and rising operational costs for staff, supplies, and technology affect their bottom line. This shows that financial stability requires constant adaptation to both market conditions and the internal costs of providing care.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 smooth-transition hover:shadow-xl hover:-translate-y-1">
+                        <h3 class="font-bold text-lg text-gray-800 mb-3">Profound Strategic Implications</h3>
+                        <p class="text-gray-600">The immense financial resources of these foundations allow them to invest heavily in research, technology, and community benefits. Their scale gives them a powerful voice in shaping healthcare policy and innovation, making their financial health critical to the entire U.S. healthcare ecosystem.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 pt-6 border-t border-gray-200">
+            <p class="text-gray-500 text-sm">Data sourced from official financial statements and industry reports for FY2024-2025.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const foundationsData = [
+                { rank: 1, name: "Kaiser Permanente", revenue: 115.75, assets: 123.03, summary: "An integrated managed care consortium, Kaiser Permanente is one of the largest non-profit healthcare providers in the U.S., offering comprehensive health plans and hospital services." },
+                { rank: 2, name: "CommonSpirit Health", revenue: 37.52, assets: 54.73, summary: "One of the largest non-profit health systems in the nation, CommonSpirit Health operates hospitals and care sites across 24 states, committed to community health and vulnerable populations." },
+                { rank: 3, name: "Mayo Clinic", revenue: 20.42, assets: 36.50, summary: "A renowned academic medical center, Mayo Clinic is dedicated to patient care, research, and education, operating multiple campuses and a vast network of specialty care." },
+                { rank: 4, name: "Mass General Brigham", revenue: 20.55, assets: 31.76, summary: "An integrated academic healthcare system based in Massachusetts, Mass General Brigham includes world-renowned hospitals, community hospitals, and a health plan, focusing on patient care, research, and teaching." },
+                { rank: 5, name: "Cleveland Clinic", revenue: 16.88, assets: 26.12, summary: "A global leader in patient care, research, and education, Cleveland Clinic is a multispecialty academic medical center known for its innovative approaches to healthcare delivery." },
+                { rank: 6, name: "AdventHealth", revenue: 19.80, assets: 8.78, summary: "A large faith-based healthcare system operating across multiple states, AdventHealth focuses on whole-person care, encompassing hospitals, urgent care centers, and population health services." },
+                { rank: 7, name: "Memorial Sloan Kettering", revenue: 8.14, assets: 15.49, summary: "A premier non-profit cancer treatment and research institution, MSKCC is dedicated to patient care, scientific discovery, and educational programs focused on cancer." },
+                { rank: 8, name: "Stanford Health Care", revenue: 9.51, assets: 13.57, summary: "An academic healthcare organization affiliated with Stanford University, it provides advanced patient care, medical education, and biomedical research." },
+                { rank: 9, name: "Cedars-Sinai Medical Center", revenue: 5.28, assets: 12.40, summary: "A leading academic medical center in Los Angeles, Cedars-Sinai is known for its patient care, research, and medical education, with a significant community benefit contribution." },
+                { rank: 10, name: "Duke University Health System", revenue: 6.82, assets: 9.30, summary: "An academic healthcare system connected to Duke University, it delivers patient care, conducts research, and provides medical education, with a focus on improving community health." },
+            ];
+
+            const foundationListEl = document.getElementById('foundation-list');
+            const foundationDetailsEl = document.getElementById('foundation-details');
+            const showRevenueBtn = document.getElementById('show-revenue-btn');
+            const showAssetsBtn = document.getElementById('show-assets-btn');
+            const comparisonChartCtx = document.getElementById('comparisonChart').getContext('2d');
+            let comparisonChart;
+            let detailChart;
+
+            function formatCurrency(value) {
+                return `$${value.toFixed(2)} Billion`;
+            }
+            
+            function updateDetailView(foundation) {
+                foundationDetailsEl.innerHTML = `
+                    <div class="flex flex-col h-full">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">${foundation.rank}. ${foundation.name}</h3>
+                        <p class="text-gray-600 mb-4 flex-grow">${foundation.summary}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 text-center">
+                            <div class="bg-blue-50 p-4 rounded-lg">
+                                <p class="text-sm text-blue-800 font-semibold">Revenue</p>
+                                <p class="text-2xl font-bold text-blue-900">${formatCurrency(foundation.revenue)}</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <p class="text-sm text-green-800 font-semibold">Assets</p>
+                                <p class="text-2xl font-bold text-green-900">${formatCurrency(foundation.assets)}</p>
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0 h-48"><canvas id="detailChart"></canvas></div>
+                    </div>
+                `;
+                
+                const detailChartCtx = document.getElementById('detailChart').getContext('2d');
+                if(detailChart) {
+                    detailChart.destroy();
+                }
+                detailChart = new Chart(detailChartCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Revenue', 'Assets'],
+                        datasets: [{
+                            data: [foundation.revenue, foundation.assets],
+                            backgroundColor: ['#3b82f6', '#10b981'],
+                            borderColor: '#f9fafb',
+                            borderWidth: 4,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${formatCurrency(context.raw)}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function initializeList() {
+                foundationsData.forEach(f => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <button data-rank="${f.rank}" class="w-full text-left p-3 rounded-lg border-l-4 border-transparent hover:bg-gray-100 smooth-transition">
+                            <span class="font-semibold">${f.rank}. ${f.name}</span>
+                        </button>
+                    `;
+                    foundationListEl.appendChild(li);
+                });
+
+                foundationListEl.addEventListener('click', function(e) {
+                    const button = e.target.closest('button');
+                    if (button) {
+                        const rank = parseInt(button.dataset.rank);
+                        const foundation = foundationsData.find(f => f.rank === rank);
+                        updateDetailView(foundation);
+                        
+                        document.querySelectorAll('#foundation-list button').forEach(btn => btn.parentElement.classList.remove('active-foundation'));
+                        button.parentElement.classList.add('active-foundation');
+                    }
+                });
+
+                foundationListEl.querySelector('button').parentElement.classList.add('active-foundation');
+            }
+            
+            function createComparisonChart(metric = 'revenue') {
+                const isRevenue = metric === 'revenue';
+                const chartData = foundationsData.map(f => f[metric]);
+                const chartLabels = foundationsData.map(f => f.name);
+                const chartTitle = isRevenue ? 'Total Revenue (in Billions USD)' : 'Total Assets (in Billions USD)';
+                const backgroundColor = isRevenue ? 'rgba(59, 130, 246, 0.7)' : 'rgba(16, 185, 129, 0.7)';
+                const borderColor = isRevenue ? 'rgba(59, 130, 246, 1)' : 'rgba(16, 185, 129, 1)';
+                const hoverBackgroundColor = isRevenue ? 'rgba(59, 130, 246, 1)' : 'rgba(16, 185, 129, 1)';
+
+                if(comparisonChart) {
+                    comparisonChart.data.labels = chartLabels;
+                    comparisonChart.data.datasets[0].data = chartData;
+                    comparisonChart.data.datasets[0].label = chartTitle;
+                    comparisonChart.data.datasets[0].backgroundColor = backgroundColor;
+                    comparisonChart.data.datasets[0].borderColor = borderColor;
+                    comparisonChart.data.datasets[0].hoverBackgroundColor = hoverBackgroundColor;
+                    comparisonChart.update();
+                    return;
+                }
+
+                comparisonChart = new Chart(comparisonChartCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: chartLabels,
+                        datasets: [{
+                            label: chartTitle,
+                            data: chartData,
+                            backgroundColor: backgroundColor,
+                            borderColor: borderColor,
+                            borderWidth: 1,
+                            hoverBackgroundColor: hoverBackgroundColor
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Value in Billions (USD)'
+                                }
+                            },
+                            y: {
+                                ticks: {
+                                    autoSkip: false,
+                                    callback: function(value, index, values) {
+                                        const label = this.getLabelForValue(value);
+                                        return label.length > 16 ? label.substring(0, 16) + '...' : label;
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${formatCurrency(context.raw)}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            showRevenueBtn.addEventListener('click', () => {
+                createComparisonChart('revenue');
+                showRevenueBtn.classList.replace('bg-gray-200', 'bg-blue-500');
+                showRevenueBtn.classList.replace('text-gray-700', 'text-white');
+                showAssetsBtn.classList.replace('bg-green-500', 'bg-gray-200');
+                showAssetsBtn.classList.replace('text-white', 'text-gray-700');
+            });
+            
+            showAssetsBtn.addEventListener('click', () => {
+                createComparisonChart('assets');
+                showAssetsBtn.classList.replace('bg-gray-200', 'bg-green-500');
+                showAssetsBtn.classList.replace('text-gray-700', 'text-white');
+                showRevenueBtn.classList.replace('bg-blue-500', 'bg-gray-200');
+                showRevenueBtn.classList.replace('text-white', 'text-gray-700');
+            });
+
+            function init() {
+                initializeList();
+                updateDetailView(foundationsData[0]);
+                createComparisonChart('revenue');
+                showRevenueBtn.classList.replace('bg-gray-200', 'bg-blue-500');
+                showRevenueBtn.classList.replace('text-gray-700', 'text-white');
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
